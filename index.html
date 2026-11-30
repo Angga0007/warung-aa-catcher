@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#38bdf8" />
+  <title>Warung AA Catcher</title>
+
+  <!-- Google Fonts: Fredoka untuk nuansa ceria & kartun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <div class="game-stage" id="game-stage">
+      <!-- Kanvas utama dengan resolusi logis 480x800 -->
+      <canvas id="game-canvas" width="480" height="800" aria-label="Area permainan Warung AA Catcher"></canvas>
+
+      <!-- Tombol kontrol cepat di pojok kanan atas saat bermain -->
+      <div class="top-controls" id="top-controls">
+        <button
+          type="button"
+          class="icon-btn"
+          id="mute-btn"
+          aria-label="Matikan atau nyalakan suara"
+          title="Suara"
+        >
+          🔊
+        </button>
+        <button
+          type="button"
+          class="icon-btn hidden"
+          id="pause-btn"
+          aria-label="Jeda permainan"
+          title="Jeda (P)"
+        >
+          ⏸
+        </button>
+      </div>
+
+      <!-- 1. LAYAR MEMUAT (LOADING) -->
+      <section class="overlay" id="loading-screen" aria-live="polite">
+        <div class="card card-compact">
+          <div class="spinner" aria-hidden="true"></div>
+          <h1 class="title-sm">Memuat...</h1>
+          <p class="subtitle" id="loading-progress">Menyiapkan jajanan Warung AA (0%)</p>
+          <div class="progress-track">
+            <div class="progress-fill" id="loading-bar"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. LAYAR MULAI (START) -->
+      <section class="overlay hidden" id="start-screen">
+        <div class="card">
+          <img
+            src="assets/logo_dan_nama.png"
+            alt="Logo Warung AA"
+            class="start-logo"
+          />
+          <h1 class="game-title">Warung AA Catcher</h1>
+          <p class="instruction">Tangkap makanan, hindari bom!</p>
+
+          <div class="badge-row">
+            <div class="stat-pill">
+              <span class="stat-label">Skor Terbaik</span>
+              <span class="stat-value" id="start-best-score">0</span>
+            </div>
+          </div>
+
+          <div class="controls-hint">
+            <span>💻 Laptop: Panah Kiri/Kanan atau A / D</span>
+            <span>📱 HP: Geser jari di layar</span>
+          </div>
+
+          <div class="btn-stack">
+            <button type="button" class="btn btn-primary" id="start-btn">
+              Mulai
+            </button>
+            <button type="button" class="btn btn-secondary" id="start-leaderboard-btn">
+              🏆 Papan Skor
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. LAYAR JEDA (PAUSE) -->
+      <section class="overlay hidden" id="pause-screen">
+        <div class="card card-compact">
+          <h2 class="overlay-title">Permainan Dijeda</h2>
+          <p class="subtitle">Istirahat sebentar sebelum melayani pembeli lagi!</p>
+          <div class="btn-stack">
+            <button type="button" class="btn btn-primary" id="resume-btn">
+              Lanjut
+            </button>
+            <button type="button" class="btn btn-secondary" id="pause-restart-btn">
+              Ulangi
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LAYAR GAME OVER -->
+      <section class="overlay hidden" id="gameover-screen">
+        <div class="card">
+          <div class="new-record-badge hidden" id="new-record-badge">
+            🎉 REKOR BARU!
+          </div>
+          <h2 class="overlay-title danger-text">Game Over</h2>
+
+          <div class="score-summary">
+            <div class="summary-box">
+              <span class="stat-label">Skor Akhir</span>
+              <span class="summary-value" id="final-score">0</span>
+            </div>
+            <div class="summary-box">
+              <span class="stat-label">Skor Terbaik</span>
+              <span class="summary-value" id="gameover-best-score">0</span>
+            </div>
+          </div>
+
+          <!-- Form Kirim Skor ke Supabase -->
+          <form class="submit-form" id="score-form">
+            <label for="player-name-input" class="form-label">
+              Simpan ke Papan Skor Online
+            </label>
+            <div class="input-row">
+              <input
+                type="text"
+                id="player-name-input"
+                maxlength="20"
+                placeholder="Nama kamu (maks 20)"
+                autocomplete="nickname"
+              />
+              <button type="submit" class="btn btn-accent" id="submit-score-btn">
+                Kirim Skor
+              </button>
+            </div>
+            <p class="form-status" id="submit-status" aria-live="polite"></p>
+          </form>
+
+          <div class="btn-stack">
+            <button type="button" class="btn btn-primary" id="restart-btn">
+              Main Lagi
+            </button>
+            <button type="button" class="btn btn-secondary" id="gameover-leaderboard-btn">
+              🏆 Papan Skor
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. LAYAR PAPAN SKOR (LEADERBOARD) -->
+      <section class="overlay hidden" id="leaderboard-screen">
+        <div class="card card-leaderboard">
+          <div class="leaderboard-header">
+            <h2 class="overlay-title">🏆 Papan Skor</h2>
+            <button
+              type="button"
+              class="icon-btn small-btn"
+              id="refresh-leaderboard-btn"
+              title="Muat ulang papan skor"
+              aria-label="Muat ulang papan skor"
+            >
+              🔄
+            </button>
+          </div>
+
+          <div class="leaderboard-body" id="leaderboard-body">
+            <p class="leaderboard-msg" id="leaderboard-status">Memuat papan skor...</p>
+            <ol class="leaderboard-list hidden" id="leaderboard-list"></ol>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="close-leaderboard-btn">
+            Tutup
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="game.js" defer></script>
+</body>
+</html>
